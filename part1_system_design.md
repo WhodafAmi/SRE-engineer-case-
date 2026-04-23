@@ -1,7 +1,7 @@
 # Тестове завдання: Senior SRE / Infrastructure SRE
 ## Частина 1. System Design / Production Architecture
 
-> **Автор відповіді:** Senior SRE Engineer  
+> **Автор відповіді:** Pyshnyi Ivan  
 > **Дата:** 23 квітня 2026  
 > **Контекст:** bare-metal ігровий хостинг, власна інфраструктура
 
