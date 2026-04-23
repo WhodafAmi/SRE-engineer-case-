@@ -1,0 +1,352 @@
+# **Тестове завдання: Senior SRE / Infrastructure SRE**
+
+**Про компанію**
+
+Ми займаємося ігровим хостингом на власних **bare-metal серверах**.
+
+Наша інфраструктура поєднує customer workloads, internal services, білінг, панелі керування, VPS-платформу та системи моніторингу й логування.
+
+**Наш стек**
+
+**Мережа:** BGP, MikroTik
+
+**Моніторинг і метрики:** Zabbix, Prometheus, VictoriaMetrics
+
+**Логи:** Graylog, Elasticsearch
+
+**Контейнеризація:** Docker
+
+**Панелі та сервіси:** Pterodactyl, WHMCS, WordPress
+
+**Застосунки:** PHP, MySQL
+
+**Віртуалізація:** Proxmox
+
+**VPS-платформа:** VirtFusion
+
+**Залізо:** bare-metal сервери AsRock та Dell
+
+**Команда**
+
+Передбачається робота в команді:
+
+- 2 strong middle SRE
+- 1 middle SRE
+- кілька L2 support engineers
+
+Тому для нас **Senior SRE** — це не лише сильний hands-on інженер, а й людина, яка вміє:
+
+- брати складні інциденти;
+- швидко визначати blast radius;
+- делегувати та координувати команду;
+- задавати стандарти експлуатації;
+- покращувати observability, reliability та operational processes.
+
+**Формат завдання**
+
+Завдання складається з 5 частин:
+
+1. System Design / Production Architecture
+2. Incident Response / Troubleshooting
+3. Командна робота та операційна модель
+4. Практична частина
+5. Reliability / Operations Thinking
+
+**Рекомендований час виконання:** 3–5 годин.
+
+**Частина 1. System Design / Production Architecture**
+
+**Сценарій**
+
+Опишіть, як би ви побудували та підтримували інфраструктуру компанії ігрового хостингу з такими сервісами:
+
+- ігрові сервери клієнтів;
+- web-сайт і WordPress;
+- білінг-система WHMCS;
+- панель/оркестрація через Pterodactyl;
+- VPS через VirtFusion;
+- monitoring/logging stack;
+- MySQL для web/billing;
+- Elasticsearch/Graylog для логів;
+- Proxmox як шар віртуалізації;
+- Docker для частини сервісів;
+- Prometheus / VictoriaMetrics / Zabbix.
+
+**Що потрібно розкрити**
+
+1. **Архітектура та сегментація**
+
+Опишіть:
+
+- як розподілити ролі між bare-metal серверами;
+- які сервіси мають бути ізольовані;
+- що контейнеризувати, а що ні;
+- як розділити:
+    - customer workloads
+    - management plane
+    - internal services
+    - billing/admin systems
+- як розділяти production / internal / admin трафік.
+1. **Надійність і відмовостійкість**
+
+Опишіть:
+
+- основні single points of failure;
+- як зменшити ризики для:
+    - WHMCS
+    - Pterodactyl
+    - MySQL
+    - Proxmox
+    - Zabbix
+    - Prometheus / VictoriaMetrics
+    - Graylog / Elasticsearch
+- підхід до backup/restore;
+- як перевіряти відновлення;
+- fast recovery після падіння ноди;
+- maintenance без простоїв.
+1. **Мережа**
+
+Опишіть:
+
+- використання BGP;
+- роль MikroTik;
+- сегментацію мережі;
+- захист management доступу;
+- DDoS / rate limiting / filtering;
+- мінімізацію blast radius;
+- troubleshooting (routing / host / application).
+1. **Observability**
+
+Опишіть:
+
+- що моніторити в Zabbix;
+- що збирати через Prometheus;
+- як використовувати VictoriaMetrics;
+- які логи відправляти в Graylog / Elasticsearch;
+- обов’язкові метрики для:
+    - серверів
+    - Linux
+    - Docker
+    - MySQL
+    - Proxmox
+    - ігрових нод
+    - Pterodactyl
+    - WHMCS
+    - VPS
+- які алерти дійсно корисні;
+- як зменшити alert noise;
+- runbooks для on-call.
+1. **Security baseline**
+
+Опишіть:
+
+- доступи інженерів;
+- bastion / VPN / ACL;
+- управління секретами;
+- hardening Linux;
+- Docker security;
+- розмежування staff / customer;
+- аудит дій;
+- мінімальний security baseline.
+1. **Pragmatism / Cost awareness**
+
+Опишіть:
+
+- де не ускладнювати;
+- де потрібен HA, а де ні;
+- що робити при обмеженому бюджеті;
+- що відкласти.
+
+**Очікуваний результат**
+
+Документ на 2–4 сторінки або структурований markdown.
+
+**Частина 2. Incident Response / Troubleshooting**
+
+**Сценарій інциденту**
+
+У п’ятницю ввечері клієнти скаржаться на лаги та недоступність серверів.
+
+**Симптоми**
+
+- затримки відповіді;
+- рестарти контейнерів;
+- packet loss на VPS;
+- ріст навантаження в Zabbix;
+- помилки в Graylog;
+- високий iowait;
+- навантаження на MikroTik;
+- повільний WHMCS;
+
+Перед інцидентом були:
+
+- зміни Docker;
+- зміни routing;
+- ріст трафіку через промо.
+
+**Завдання**
+
+Опишіть дії як primary on-call Senior SRE.
+
+1. **Перші 15 хвилин**
+- оцінка масштабу;
+- blast radius;
+- первинні перевірки;
+- розділення проблем:
+    - network
+    - host
+    - storage
+    - container
+    - application
+- швидкі mitigation кроки.
+1. **Пріоритизація**
+
+Що стабілізувати першочергово:
+
+- ігрові ноди;
+- WHMCS;
+- VPS;
+- monitoring;
+- комунікація.
+1. **Технічне розслідування**
+
+Що аналізувати:
+
+- Zabbix
+- Prometheus / VictoriaMetrics
+- Graylog
+- Linux команди
+
+Перевірки:
+
+- CPU
+- iowait
+- disk
+- memory / OOM
+- network
+- Docker
+- MySQL
+- routing / BGP
+- noisy neighbor
+1. **Mitigation**
+
+Варіанти:
+
+- rollback;
+- міграція контейнерів;
+- відключення noisy tenants;
+- rate limiting;
+- вимкнення другорядних сервісів;
+- degraded mode;
+- балансування трафіку;
+- ізоляція проблем.
+1. **Комунікація**
+
+Приклади:
+
+- internal update;
+- повідомлення support;
+- повідомлення клієнтам.
+1. **Postmortem**
+
+Шаблон:
+
+- impact
+- timeline
+- root cause
+- contributing factors
+- detection gaps
+- що було добре
+- що було погано
+- action items
+
+**Частина 3. Командна робота**
+
+1. **Робота під час інциденту**
+
+Розподіл задач між:
+
+- strong middle
+- middle
+- L2
+- Senior
+1. **Ескалації**
+- що робить L2;
+- що middle;
+- що Senior;
+- зменшення bus factor.
+1. **Перші 90 днів**
+- 5–7 покращень;
+- monitoring;
+- alerting;
+- incident management;
+- документація;
+- автоматизація;
+- делегування.
+1. **Технічні стандарти**
+- operational standards;
+- вимоги до rollout;
+- вимоги до нових сервісів;
+- knowledge sharing.
+
+**Частина 4. Практика**
+
+**Варіант A — Review**
+
+Аналіз Docker-хоста (nginx, php, mysql, pterodactyl, ігрові контейнери).
+
+Приклад  Docker Compose:
+
+![image.png](attachment:2866d0d9-8b70-4fae-a41e-430a4d5eb150:image.png)
+
+Завдання:
+
+- знайти проблеми;
+- запропонувати покращення;
+- визначити пріоритети.
+
+**Варіант B — Скрипт**
+
+Написати Bash/Python скрипт:
+
+- збір метрик хоста;
+- збір даних Docker;
+- JSON output;
+- виявлення проблем.
+
+**Варіант C — Monitoring**
+
+Спроєктувати:
+
+- метрики;
+- алерти;
+- runbooks;
+- рівні критичності.
+
+**Частина 5. Reliability / Thinking**
+
+Короткі відповіді:
+
+- різниця з SaaS;
+- мережа vs хост;
+- критичні метрики;
+- причини лагів;
+- коли Docker ок;
+- must-have алерти;
+- production readiness;
+- автоматизація;
+- alert fatigue;
+- хороший postmortem;
+- користь моніторингу;
+- баланс швидкого фіксу vs правильного рішення.
+
+**Що потрібно надіслати**
+
+Кандидат має надіслати:
+
+- документ (частини 1,2,3,5);
+- одну практичну частину;
+- README:
+    - як запускати;
+    - припущення;
+    - що покращити.

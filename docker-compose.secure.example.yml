@@ -1,0 +1,195 @@
+services:
+  nginx:
+    image: nginx:1.27.1-alpine
+    container_name: web-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./app:/var/www/html:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      php:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    networks:
+      - edge
+      - app
+    mem_limit: 512m
+    cpus: 1.0
+
+  php:
+    image: php:8.2.24-fpm-alpine
+    container_name: app-php
+    restart: unless-stopped
+    volumes:
+      - ./app:/var/www/html
+      - ./php/php.ini:/usr/local/etc/php/conf.d/custom.ini:ro
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    networks:
+      - app
+      - data
+    mem_limit: 1024m
+    cpus: 2.0
+    pids_limit: 512
+
+  mysql:
+    image: mysql:8.0.39
+    container_name: data-mysql
+    restart: unless-stopped
+    command:
+      - "--default-authentication-plugin=mysql_native_password"
+      - "--max_connections=500"
+      - "--innodb_buffer_pool_size=1G"
+      - "--slow_query_log=1"
+      - "--long_query_time=1"
+    environment:
+      MYSQL_DATABASE: app
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_app_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    secrets:
+      - mysql_root_password
+      - mysql_app_password
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$(cat /run/secrets/mysql_root_password) --silent"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
+    networks:
+      - data
+    mem_limit: 2g
+    cpus: 2.0
+
+  pterodactyl:
+    image: ghcr.io/pterodactyl/panel:v1.11.10
+    container_name: app-pterodactyl
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: app
+      DB_USERNAME: app_user
+      DB_PASSWORD_FILE: /run/secrets/mysql_app_password
+    secrets:
+      - mysql_app_password
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    networks:
+      - app
+      - data
+    mem_limit: 1024m
+    cpus: 1.5
+    pids_limit: 512
+
+  game1:
+    image: some-game-server:1.0.0
+    container_name: game-1
+    restart: unless-stopped
+    privileged: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "3"
+    networks:
+      - edge
+      - app
+    mem_limit: 2g
+    cpus: 2.0
+    pids_limit: 1024
+
+  game2:
+    image: some-game-server:1.0.0
+    container_name: game-2
+    restart: unless-stopped
+    privileged: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "3"
+    networks:
+      - edge
+      - app
+    mem_limit: 2g
+    cpus: 2.0
+    pids_limit: 1024
+
+networks:
+  edge:
+    driver: bridge
+  app:
+    driver: bridge
+    internal: true
+  data:
+    driver: bridge
+    internal: true
+
+volumes:
+  mysql_data:
+
+secrets:
+  mysql_root_password:
+    file: ./secrets/mysql_root_password.txt
+  mysql_app_password:
+    file: ./secrets/mysql_app_password.txt
